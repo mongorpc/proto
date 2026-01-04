@@ -1,0 +1,97 @@
+// Copyright 2024 MongoRPC
+// SPDX-License-Identifier: Apache-2.0
+//
+// Document definitions for MongoRPC.
+// This file defines the core document structure and related types.
+
+syntax = "proto3";
+
+package mongorpc.v1;
+
+import "mongorpc/v1/value.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/mongorpc/mongorpc/gen/mongorpc/v1;mongorpcv1";
+option java_package = "com.mongorpc.v1";
+option java_multiple_files = true;
+
+// A MongoDB document.
+// Documents are the basic unit of data in MongoDB, similar to rows in relational databases.
+message Document {
+  // The document's unique identifier (_id field).
+  // If not provided on insert, MongoDB will generate an ObjectId.
+  ObjectId id = 1;
+
+  // The document's fields.
+  // The map keys represent field names. Field names cannot contain dots (.) or start with $.
+  // The special field "_id" is stored separately in the `id` field above.
+  map<string, Value> fields = 2;
+
+  // Output only. The time at which the document was created.
+  // This is only populated for documents returned by the server.
+  google.protobuf.Timestamp create_time = 3;
+
+  // Output only. The time at which the document was last updated.
+  // This is only populated for documents returned by the server.
+  google.protobuf.Timestamp update_time = 4;
+}
+
+// A set of field paths on a document.
+// Used to restrict a get or update operation to a subset of fields (projection).
+message FieldMask {
+  // The list of field paths.
+  // Use dot notation for nested fields (e.g., "address.city").
+  // Use "1" for include, "0" for exclude (MongoDB projection syntax).
+  repeated string paths = 1;
+}
+
+// Specifies which fields to include or exclude in query results.
+message Projection {
+  // Include specific fields. Cannot be combined with excludes (except _id).
+  repeated string include = 1;
+
+  // Exclude specific fields. Cannot be combined with includes (except _id).
+  repeated string exclude = 2;
+
+  // Whether to include the _id field. Defaults to true.
+  bool include_id = 3;
+}
+
+// A precondition on a document for conditional operations.
+message Precondition {
+  // The type of precondition.
+  oneof condition_type {
+    // When set to `true`, the target document must exist.
+    // When set to `false`, the target document must not exist.
+    bool exists = 1;
+
+    // When set, the target document must have been last updated at that time.
+    google.protobuf.Timestamp update_time = 2;
+
+    // When set, applies a custom filter condition.
+    // The document must match this filter for the operation to succeed.
+    MapValue filter = 3;
+  }
+}
+
+// Sort order for query results.
+enum SortDirection {
+  // Unspecified direction (defaults to ASCENDING).
+  SORT_DIRECTION_UNSPECIFIED = 0;
+
+  // Sort in ascending order (1).
+  ASCENDING = 1;
+
+  // Sort in descending order (-1).
+  DESCENDING = 2;
+}
+
+// A sort specification for ordering query results.
+message SortOrder {
+  // The field to sort by. Use dot notation for nested fields.
+  string field = 1;
+
+  // The sort direction.
+  SortDirection direction = 2;
+}
+

@@ -1,0 +1,551 @@
+// Copyright 2024 MongoRPC
+// SPDX-License-Identifier: Apache-2.0
+//
+// Aggregation pipeline definitions for MongoRPC.
+// This file defines the aggregation framework for complex data processing.
+
+syntax = "proto3";
+
+package mongorpc.v1;
+
+import "mongorpc/v1/value.proto";
+import "mongorpc/v1/query.proto";
+import "mongorpc/v1/document.proto";
+import "google/protobuf/wrappers.proto";
+
+option go_package = "github.com/mongorpc/mongorpc/gen/mongorpc/v1;mongorpcv1";
+option java_package = "com.mongorpc.v1";
+option java_multiple_files = true;
+
+// An aggregation pipeline.
+// Pipelines process documents through a sequence of stages.
+message AggregationPipeline {
+  // The database containing the collection.
+  string database = 1;
+
+  // The collection to aggregate.
+  string collection = 2;
+
+  // The pipeline stages to execute in order.
+  repeated PipelineStage stages = 3;
+
+  // Options for the aggregation.
+  AggregationOptions options = 4;
+}
+
+// A single stage in an aggregation pipeline.
+message PipelineStage {
+  // The type of stage.
+  oneof stage_type {
+    // $match - Filter documents.
+    MatchStage match = 1;
+
+    // $project - Reshape documents.
+    ProjectStage project = 2;
+
+    // $group - Group documents and calculate aggregates.
+    GroupStage group = 3;
+
+    // $sort - Sort documents.
+    SortStage sort = 4;
+
+    // $limit - Limit number of documents.
+    LimitStage limit = 5;
+
+    // $skip - Skip documents.
+    SkipStage skip = 6;
+
+    // $unwind - Deconstruct arrays.
+    UnwindStage unwind = 7;
+
+    // $lookup - Join with another collection.
+    LookupStage lookup = 8;
+
+    // $addFields - Add new fields.
+    AddFieldsStage add_fields = 9;
+
+    // $set - Alias for $addFields.
+    AddFieldsStage set = 10;
+
+    // $unset - Remove fields.
+    UnsetStage unset = 11;
+
+    // $replaceRoot - Replace the root document.
+    ReplaceRootStage replace_root = 12;
+
+    // $count - Count documents.
+    CountStage count = 13;
+
+    // $facet - Multiple pipelines in parallel.
+    FacetStage facet = 14;
+
+    // $bucket - Bucket documents by boundaries.
+    BucketStage bucket = 15;
+
+    // $bucketAuto - Auto-bucket documents.
+    BucketAutoStage bucket_auto = 16;
+
+    // $sample - Random sample of documents.
+    SampleStage sample = 17;
+
+    // $out - Write results to a collection.
+    OutStage out = 18;
+
+    // $merge - Merge results into a collection.
+    MergeStage merge = 19;
+
+    // $geoNear - Geospatial query stage.
+    GeoNearStage geo_near = 20;
+
+    // $graphLookup - Recursive lookup.
+    GraphLookupStage graph_lookup = 21;
+
+    // $unionWith - Union with another collection.
+    UnionWithStage union_with = 22;
+
+    // Raw stage for advanced/custom stages.
+    MapValue raw = 99;
+  }
+}
+
+// $match stage - Filter documents.
+message MatchStage {
+  // The filter to apply.
+  Filter filter = 1;
+}
+
+// $project stage - Reshape documents.
+message ProjectStage {
+  // Field specifications.
+  // Use 1 to include, 0 to exclude.
+  // Use expressions for computed fields.
+  map<string, ProjectExpression> fields = 1;
+}
+
+// A projection expression.
+message ProjectExpression {
+  oneof expression_type {
+    // Include (1) or exclude (0) the field.
+    bool include = 1;
+
+    // A computed expression.
+    AggregationExpression expression = 2;
+
+    // Literal value.
+    Value literal = 3;
+  }
+}
+
+// $group stage - Group and aggregate.
+message GroupStage {
+  // The _id expression for grouping.
+  // Use null for a single group.
+  AggregationExpression id = 1;
+
+  // Accumulator expressions for each output field.
+  map<string, Accumulator> accumulators = 2;
+}
+
+// An accumulator for group operations.
+message Accumulator {
+  // The accumulator type.
+  enum Type {
+    // Unspecified.
+    TYPE_UNSPECIFIED = 0;
+
+    // Sum of values ($sum).
+    SUM = 1;
+
+    // Average of values ($avg).
+    AVG = 2;
+
+    // First value ($first).
+    FIRST = 3;
+
+    // Last value ($last).
+    LAST = 4;
+
+    // Maximum value ($max).
+    MAX = 5;
+
+    // Minimum value ($min).
+    MIN = 6;
+
+    // Push to array ($push).
+    PUSH = 7;
+
+    // Add to set ($addToSet).
+    ADD_TO_SET = 8;
+
+    // Count documents ($count / $sum: 1).
+    COUNT = 9;
+
+    // Standard deviation (population) ($stdDevPop).
+    STD_DEV_POP = 10;
+
+    // Standard deviation (sample) ($stdDevSamp).
+    STD_DEV_SAMP = 11;
+
+    // Merge objects ($mergeObjects).
+    MERGE_OBJECTS = 12;
+
+    // Top N documents ($topN).
+    TOP_N = 13;
+
+    // Bottom N documents ($bottomN).
+    BOTTOM_N = 14;
+
+    // First N elements ($firstN).
+    FIRST_N = 15;
+
+    // Last N elements ($lastN).
+    LAST_N = 16;
+
+    // Max N elements ($maxN).
+    MAX_N = 17;
+
+    // Min N elements ($minN).
+    MIN_N = 18;
+  }
+
+  // The accumulator type.
+  Type type = 1;
+
+  // The expression to accumulate.
+  AggregationExpression expression = 2;
+
+  // For N-accumulators, the value of N.
+  int32 n = 3;
+
+  // For top/bottom, the sort specification.
+  repeated SortOrder sort = 4;
+}
+
+// An aggregation expression.
+message AggregationExpression {
+  oneof expression_type {
+    // A field reference (e.g., "$fieldName").
+    string field_ref = 1;
+
+    // A literal value.
+    Value literal = 2;
+
+    // A system variable (e.g., "$$ROOT", "$$NOW").
+    string variable = 3;
+
+    // An operator expression.
+    OperatorExpression operator = 4;
+
+    // A conditional expression.
+    ConditionalExpression conditional = 5;
+  }
+}
+
+// An operator expression.
+message OperatorExpression {
+  // The operator name (e.g., "$add", "$concat").
+  string op = 1;
+
+  // The arguments to the operator.
+  repeated AggregationExpression args = 2;
+}
+
+// A conditional expression ($cond, $ifNull, $switch).
+message ConditionalExpression {
+  oneof conditional_type {
+    // $cond - if/then/else.
+    CondExpression cond = 1;
+
+    // $ifNull - null coalescing.
+    IfNullExpression if_null = 2;
+
+    // $switch - multi-branch conditional.
+    SwitchExpression switch = 3;
+  }
+}
+
+// $cond expression.
+message CondExpression {
+  // The condition to evaluate.
+  AggregationExpression if = 1;
+
+  // Value if condition is true.
+  AggregationExpression then = 2;
+
+  // Value if condition is false.
+  AggregationExpression else = 3;
+}
+
+// $ifNull expression.
+message IfNullExpression {
+  // Expression to check for null.
+  AggregationExpression expression = 1;
+
+  // Replacement value if null.
+  AggregationExpression replacement = 2;
+}
+
+// $switch expression.
+message SwitchExpression {
+  // Branch cases.
+  repeated SwitchBranch branches = 1;
+
+  // Default value if no branch matches.
+  AggregationExpression default = 2;
+}
+
+// A branch in a $switch expression.
+message SwitchBranch {
+  // The condition to check.
+  AggregationExpression case = 1;
+
+  // The value if condition is true.
+  AggregationExpression then = 2;
+}
+
+// $sort stage.
+message SortStage {
+  // The sort specification.
+  repeated SortOrder sort = 1;
+}
+
+// $limit stage.
+message LimitStage {
+  // Maximum number of documents.
+  int64 limit = 1;
+}
+
+// $skip stage.
+message SkipStage {
+  // Number of documents to skip.
+  int64 skip = 1;
+}
+
+// $unwind stage - Deconstruct an array field.
+message UnwindStage {
+  // The array field path (with $ prefix).
+  string path = 1;
+
+  // Include the array index in output.
+  string include_array_index = 2;
+
+  // Preserve documents with null/missing/empty arrays.
+  bool preserve_null_and_empty_arrays = 3;
+}
+
+// $lookup stage - Left outer join.
+message LookupStage {
+  // The collection to join with.
+  string from = 1;
+
+  // The local field to join on.
+  string local_field = 2;
+
+  // The foreign field to join on.
+  string foreign_field = 3;
+
+  // The output array field name.
+  string as = 4;
+
+  // For uncorrelated subqueries, the pipeline to run.
+  repeated PipelineStage pipeline = 5;
+
+  // Variables to pass to the pipeline.
+  map<string, AggregationExpression> let = 6;
+}
+
+// $addFields / $set stage.
+message AddFieldsStage {
+  // Fields to add.
+  map<string, AggregationExpression> fields = 1;
+}
+
+// $unset stage - Remove fields.
+message UnsetStage {
+  // Fields to remove.
+  repeated string fields = 1;
+}
+
+// $replaceRoot stage.
+message ReplaceRootStage {
+  // The new root document expression.
+  AggregationExpression new_root = 1;
+}
+
+// $count stage.
+message CountStage {
+  // The output field name for the count.
+  string field = 1;
+}
+
+// $facet stage - Run multiple pipelines.
+message FacetStage {
+  // Named pipelines to run in parallel.
+  map<string, SubPipeline> facets = 1;
+}
+
+// A sub-pipeline for $facet.
+message SubPipeline {
+  // The pipeline stages.
+  repeated PipelineStage stages = 1;
+}
+
+// $bucket stage.
+message BucketStage {
+  // The field or expression to bucket by.
+  AggregationExpression group_by = 1;
+
+  // The bucket boundaries.
+  repeated Value boundaries = 2;
+
+  // Default bucket for values outside boundaries.
+  Value default = 3;
+
+  // Output field accumulators.
+  map<string, Accumulator> output = 4;
+}
+
+// $bucketAuto stage.
+message BucketAutoStage {
+  // The field or expression to bucket by.
+  AggregationExpression group_by = 1;
+
+  // The number of buckets.
+  int32 buckets = 2;
+
+  // Output field accumulators.
+  map<string, Accumulator> output = 3;
+
+  // Preferred number series (R5, R10, R20, R40, R80, 1-2-5, POWERSOF2).
+  string granularity = 4;
+}
+
+// $sample stage.
+message SampleStage {
+  // Number of documents to sample.
+  int64 size = 1;
+}
+
+// $out stage - Write to collection.
+message OutStage {
+  // The output database (optional, defaults to current).
+  string database = 1;
+
+  // The output collection.
+  string collection = 2;
+}
+
+// $merge stage - Merge into collection.
+message MergeStage {
+  // The output database.
+  string into_database = 1;
+
+  // The output collection.
+  string into_collection = 2;
+
+  // Fields to match existing documents.
+  repeated string on = 3;
+
+  // Action when document matches.
+  string when_matched = 4;
+
+  // Action when document doesn't match.
+  string when_not_matched = 5;
+
+  // Pipeline to apply when matched.
+  repeated PipelineStage let = 6;
+}
+
+// $geoNear stage.
+message GeoNearStage {
+  // The point to search near.
+  GeoPoint near = 1;
+
+  // The output distance field.
+  string distance_field = 2;
+
+  // Whether to use spherical geometry.
+  bool spherical = 3;
+
+  // Maximum distance in meters.
+  double max_distance = 4;
+
+  // Minimum distance in meters.
+  double min_distance = 5;
+
+  // Additional filter.
+  Filter query = 6;
+
+  // Distance multiplier.
+  double distance_multiplier = 7;
+
+  // Include location field in output.
+  string include_locs = 8;
+
+  // The field with geospatial data.
+  string key = 9;
+}
+
+// $graphLookup stage - Recursive lookup.
+message GraphLookupStage {
+  // The collection to search.
+  string from = 1;
+
+  // Starting value expression.
+  AggregationExpression start_with = 2;
+
+  // Field to match in recursive search.
+  string connect_from_field = 3;
+
+  // Field to match in documents.
+  string connect_to_field = 4;
+
+  // Output array field name.
+  string as = 5;
+
+  // Maximum recursion depth.
+  int32 max_depth = 6;
+
+  // Field to store depth level.
+  string depth_field = 7;
+
+  // Additional filter for matches.
+  Filter restrict_search_with_match = 8;
+}
+
+// $unionWith stage.
+message UnionWithStage {
+  // The collection to union with.
+  string collection = 1;
+
+  // Optional pipeline to apply to the collection.
+  repeated PipelineStage pipeline = 2;
+}
+
+// Aggregation options.
+message AggregationOptions {
+  // Allow disk use for large result sets.
+  bool allow_disk_use = 1;
+
+  // Maximum time in milliseconds.
+  int64 max_time_ms = 2;
+
+  // Batch size for cursor.
+  int32 batch_size = 3;
+
+  // Read preference.
+  ReadPreference read_preference = 4;
+
+  // Collation for string comparison.
+  Collation collation = 5;
+
+  // Hint for index usage.
+  IndexHint hint = 6;
+
+  // Comment for profiling.
+  string comment = 7;
+
+  // Whether to bypass document validation.
+  bool bypass_document_validation = 8;
+}
+

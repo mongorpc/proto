@@ -1,0 +1,354 @@
+// Copyright 2024 MongoRPC
+// SPDX-License-Identifier: Apache-2.0
+//
+// Query definitions for MongoRPC.
+// This file defines structured queries and aggregation pipelines.
+
+syntax = "proto3";
+
+package mongorpc.v1;
+
+import "mongorpc/v1/value.proto";
+import "mongorpc/v1/document.proto";
+import "google/protobuf/wrappers.proto";
+
+option go_package = "github.com/mongorpc/mongorpc/gen/mongorpc/v1;mongorpcv1";
+option java_package = "com.mongorpc.v1";
+option java_multiple_files = true;
+
+// A MongoDB query.
+// Provides a structured way to query documents similar to the MongoDB find() operation.
+message Query {
+  // The database to query.
+  string database = 1;
+
+  // The collection to query.
+  string collection = 2;
+
+  // The filter to apply. Uses MongoDB query operators.
+  Filter filter = 3;
+
+  // The fields to return (projection).
+  Projection projection = 4;
+
+  // The sort order for results.
+  repeated SortOrder sort = 5;
+
+  // The number of documents to skip before returning results.
+  int64 skip = 6;
+
+  // The maximum number of documents to return.
+  google.protobuf.Int64Value limit = 7;
+
+  // Optional hint for which index to use.
+  IndexHint hint = 8;
+
+  // Read preference for replica set queries.
+  ReadPreference read_preference = 9;
+
+  // Collation for string comparison.
+  Collation collation = 10;
+}
+
+// A filter for querying documents.
+message Filter {
+  // The type of filter.
+  oneof filter_type {
+    // A composite filter (AND, OR, NOR).
+    CompositeFilter composite = 1;
+
+    // A field filter (comparison on a single field).
+    FieldFilter field = 2;
+
+    // A raw MongoDB query filter (for advanced queries).
+    MapValue raw = 3;
+  }
+}
+
+// A composite filter that combines multiple filters.
+message CompositeFilter {
+  // The operator for combining filters.
+  enum Operator {
+    // Unspecified operator.
+    OPERATOR_UNSPECIFIED = 0;
+
+    // All filters must match ($and).
+    AND = 1;
+
+    // At least one filter must match ($or).
+    OR = 2;
+
+    // None of the filters must match ($nor).
+    NOR = 3;
+  }
+
+  // The operator for combining filters.
+  Operator op = 1;
+
+  // The filters to combine.
+  repeated Filter filters = 2;
+}
+
+// A filter on a specific field.
+message FieldFilter {
+  // A field filter operator.
+  enum Operator {
+    // Unspecified operator.
+    OPERATOR_UNSPECIFIED = 0;
+
+    // Equal ($eq).
+    EQUAL = 1;
+
+    // Not equal ($ne).
+    NOT_EQUAL = 2;
+
+    // Less than ($lt).
+    LESS_THAN = 3;
+
+    // Less than or equal ($lte).
+    LESS_THAN_OR_EQUAL = 4;
+
+    // Greater than ($gt).
+    GREATER_THAN = 5;
+
+    // Greater than or equal ($gte).
+    GREATER_THAN_OR_EQUAL = 6;
+
+    // In array ($in).
+    IN = 7;
+
+    // Not in array ($nin).
+    NOT_IN = 8;
+
+    // Array contains ($elemMatch with equality).
+    ARRAY_CONTAINS = 9;
+
+    // Array contains any ($elemMatch with $in).
+    ARRAY_CONTAINS_ANY = 10;
+
+    // Field exists ($exists: true).
+    EXISTS = 11;
+
+    // Field does not exist ($exists: false).
+    NOT_EXISTS = 12;
+
+    // Type check ($type).
+    TYPE = 13;
+
+    // Regex match ($regex).
+    REGEX = 14;
+
+    // Text search ($text).
+    TEXT = 15;
+
+    // Modulo ($mod).
+    MOD = 16;
+
+    // Array size ($size).
+    SIZE = 17;
+
+    // Bits all clear ($bitsAllClear).
+    BITS_ALL_CLEAR = 18;
+
+    // Bits all set ($bitsAllSet).
+    BITS_ALL_SET = 19;
+
+    // Bits any clear ($bitsAnyClear).
+    BITS_ANY_CLEAR = 20;
+
+    // Bits any set ($bitsAnySet).
+    BITS_ANY_SET = 21;
+  }
+
+  // The field path to filter on. Use dot notation for nested fields.
+  string field = 1;
+
+  // The operator to apply.
+  Operator op = 2;
+
+  // The value to compare against.
+  Value value = 3;
+}
+
+// Geospatial filter for location-based queries.
+message GeoFilter {
+  // The type of geospatial query.
+  oneof geo_type {
+    // Find documents near a point ($near, $nearSphere).
+    GeoNear near = 1;
+
+    // Find documents within a geometry ($geoWithin).
+    GeoWithin within = 2;
+
+    // Find documents that intersect a geometry ($geoIntersects).
+    GeoIntersects intersects = 3;
+  }
+}
+
+// Query for documents near a point.
+message GeoNear {
+  // The field containing the geospatial data.
+  string field = 1;
+
+  // The point to search near.
+  GeoPoint point = 2;
+
+  // Maximum distance in meters.
+  double max_distance = 3;
+
+  // Minimum distance in meters.
+  double min_distance = 4;
+
+  // Whether to use spherical geometry.
+  bool spherical = 5;
+}
+
+// Query for documents within a geometry.
+message GeoWithin {
+  // The field containing the geospatial data.
+  string field = 1;
+
+  // The geometry type.
+  oneof geometry {
+    // A bounding box.
+    BoundingBox box = 2;
+
+    // A polygon.
+    Polygon polygon = 3;
+
+    // A circle (center sphere).
+    Circle circle = 4;
+  }
+}
+
+// Query for documents that intersect a geometry.
+message GeoIntersects {
+  // The field containing the geospatial data.
+  string field = 1;
+
+  // The geometry to check intersection with.
+  GeoJSON geometry = 2;
+}
+
+// A bounding box for geospatial queries.
+message BoundingBox {
+  // Bottom-left corner.
+  GeoPoint bottom_left = 1;
+
+  // Top-right corner.
+  GeoPoint top_right = 2;
+}
+
+// A polygon for geospatial queries.
+message Polygon {
+  // The coordinates of the polygon's exterior ring.
+  // The first and last points should be the same to close the polygon.
+  repeated GeoPoint coordinates = 1;
+}
+
+// A circle for geospatial queries.
+message Circle {
+  // The center point.
+  GeoPoint center = 1;
+
+  // The radius in radians (for $centerSphere).
+  double radius = 2;
+}
+
+// GeoJSON geometry for advanced geospatial queries.
+message GeoJSON {
+  // The GeoJSON type (Point, LineString, Polygon, etc.).
+  string type = 1;
+
+  // The coordinates (structure depends on type).
+  Value coordinates = 2;
+}
+
+// Index hint for query optimization.
+message IndexHint {
+  // The type of hint.
+  oneof hint_type {
+    // The name of the index to use.
+    string index_name = 1;
+
+    // The index keys to match.
+    MapValue index_keys = 2;
+  }
+}
+
+// Read preference for replica set queries.
+message ReadPreference {
+  // The read preference mode.
+  enum Mode {
+    // Unspecified (defaults to PRIMARY).
+    MODE_UNSPECIFIED = 0;
+
+    // Read from the primary only.
+    PRIMARY = 1;
+
+    // Prefer primary, fall back to secondary.
+    PRIMARY_PREFERRED = 2;
+
+    // Read from secondary only.
+    SECONDARY = 3;
+
+    // Prefer secondary, fall back to primary.
+    SECONDARY_PREFERRED = 4;
+
+    // Read from the nearest member.
+    NEAREST = 5;
+  }
+
+  // The read preference mode.
+  Mode mode = 1;
+
+  // Tag sets for filtering replica set members.
+  repeated MapValue tag_sets = 2;
+
+  // Maximum staleness in seconds.
+  int64 max_staleness_seconds = 3;
+}
+
+// Collation for string comparison.
+message Collation {
+  // The ICU locale string (e.g., "en_US", "fr").
+  string locale = 1;
+
+  // Whether comparison is case-sensitive.
+  bool case_level = 2;
+
+  // The case ordering (upper vs lower first).
+  string case_first = 3;
+
+  // Comparison strength (1-5).
+  int32 strength = 4;
+
+  // Whether to compare numeric strings as numbers.
+  bool numeric_ordering = 5;
+
+  // Alternate handling for spaces and punctuation.
+  string alternate = 6;
+
+  // Maximum variable characters.
+  string max_variable = 7;
+
+  // Whether to normalize strings.
+  bool normalization = 8;
+
+  // Whether order is backward.
+  bool backwards = 9;
+}
+
+// A cursor position in query results.
+message Cursor {
+  // The values that represent the cursor position.
+  // These correspond to the sort fields in the query.
+  repeated Value values = 1;
+
+  // The document ID at this cursor position.
+  ObjectId document_id = 2;
+
+  // Whether this cursor is inclusive (before=false) or exclusive (before=true).
+  bool before = 3;
+}
+

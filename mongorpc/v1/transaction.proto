@@ -1,0 +1,159 @@
+// Copyright 2024 MongoRPC
+// SPDX-License-Identifier: Apache-2.0
+//
+// Transaction definitions for MongoRPC.
+// This file defines multi-document ACID transactions.
+
+syntax = "proto3";
+
+package mongorpc.v1;
+
+import "mongorpc/v1/query.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/duration.proto";
+
+option go_package = "github.com/mongorpc/mongorpc/gen/mongorpc/v1;mongorpcv1";
+option java_package = "com.mongorpc.v1";
+option java_multiple_files = true;
+
+// Options for starting a new transaction.
+message TransactionOptions {
+  // The transaction mode.
+  oneof mode {
+    // A read-write transaction.
+    ReadWrite read_write = 1;
+
+    // A read-only transaction.
+    ReadOnly read_only = 2;
+  }
+}
+
+// Options for a read-write transaction.
+message ReadWrite {
+  // An optional transaction to retry.
+  // If specified, the new transaction will have the same session as the retried one.
+  bytes retry_transaction = 1;
+}
+
+// Options for a read-only transaction.
+message ReadOnly {
+  // The consistency mode for reads.
+  oneof consistency_selector {
+    // Read from a specific point in time (snapshot isolation).
+    google.protobuf.Timestamp read_time = 1;
+
+    // Read from the latest committed data.
+    bool strong = 2;
+  }
+}
+
+// Session configuration for transactions.
+message SessionOptions {
+  // Causal consistency ensures that operations in a session see each other's results.
+  bool causal_consistency = 1;
+
+  // Default transaction options for this session.
+  TransactionOptions default_transaction_options = 2;
+
+  // Read preference for reads in this session.
+  ReadPreference read_preference = 3;
+
+  // Read concern for reads in this session.
+  ReadConcern read_concern = 4;
+
+  // Write concern for writes in this session.
+  WriteConcern write_concern = 5;
+
+  // Maximum commit time in milliseconds.
+  int64 max_commit_time_ms = 6;
+}
+
+// Read concern level.
+message ReadConcern {
+  // The read concern level.
+  enum Level {
+    // Unspecified (uses server default).
+    LEVEL_UNSPECIFIED = 0;
+
+    // Local read concern.
+    LOCAL = 1;
+
+    // Available read concern.
+    AVAILABLE = 2;
+
+    // Majority read concern.
+    MAJORITY = 3;
+
+    // Linearizable read concern.
+    LINEARIZABLE = 4;
+
+    // Snapshot read concern.
+    SNAPSHOT = 5;
+  }
+
+  Level level = 1;
+
+  // Optional after-cluster-time for causal consistency.
+  google.protobuf.Timestamp after_cluster_time = 2;
+}
+
+// Write concern for write operations (imported from write.proto but defined here too for completeness).
+message WriteConcern {
+  // The write concern level.
+  oneof w {
+    // Numeric write concern (number of nodes).
+    int32 w_number = 1;
+
+    // String write concern ("majority", etc.).
+    string w_string = 2;
+  }
+
+  // Whether to wait for journal sync.
+  bool j = 3;
+
+  // Timeout in milliseconds.
+  int64 w_timeout_ms = 4;
+}
+
+// Transaction state information.
+message TransactionInfo {
+  // The transaction ID.
+  bytes transaction_id = 1;
+
+  // The session ID.
+  bytes session_id = 2;
+
+  // The current state of the transaction.
+  TransactionState state = 3;
+
+  // The time the transaction started.
+  google.protobuf.Timestamp start_time = 4;
+
+  // The number of operations in the transaction.
+  int32 operation_count = 5;
+}
+
+// The state of a transaction.
+enum TransactionState {
+  // Unknown state.
+  TRANSACTION_STATE_UNSPECIFIED = 0;
+
+  // Transaction is starting.
+  STARTING = 1;
+
+  // Transaction is in progress.
+  IN_PROGRESS = 2;
+
+  // Transaction is committing.
+  COMMITTING = 3;
+
+  // Transaction has been committed.
+  COMMITTED = 4;
+
+  // Transaction is aborting.
+  ABORTING = 5;
+
+  // Transaction has been aborted.
+  ABORTED = 6;
+}
+

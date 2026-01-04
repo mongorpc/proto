@@ -1,0 +1,385 @@
+// Copyright 2024 MongoRPC
+// SPDX-License-Identifier: Apache-2.0
+//
+// Write operation definitions for MongoRPC.
+// This file defines insert, update, delete, and bulk write operations.
+
+syntax = "proto3";
+
+package mongorpc.v1;
+
+import "mongorpc/v1/value.proto";
+import "mongorpc/v1/document.proto";
+import "mongorpc/v1/query.proto";
+import "mongorpc/v1/transaction.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/mongorpc/mongorpc/gen/mongorpc/v1;mongorpcv1";
+option java_package = "com.mongorpc.v1";
+option java_multiple_files = true;
+
+// A write operation on a document.
+message Write {
+  // The database for this operation.
+  string database = 1;
+
+  // The collection for this operation.
+  string collection = 2;
+
+  // The operation to execute.
+  oneof operation {
+    // Insert a new document.
+    InsertOperation insert = 3;
+
+    // Update existing document(s).
+    UpdateOperation update = 4;
+
+    // Delete document(s).
+    DeleteOperation delete = 5;
+
+    // Replace a document.
+    ReplaceOperation replace = 6;
+  }
+
+  // Optional precondition for the write.
+  Precondition precondition = 7;
+}
+
+// Insert operation.
+message InsertOperation {
+  // The document to insert.
+  // If _id is not provided, one will be generated.
+  Document document = 1;
+}
+
+// Update operation.
+message UpdateOperation {
+  // The filter to select documents to update.
+  Filter filter = 1;
+
+  // The update specification.
+  UpdateSpec update = 2;
+
+  // Whether to update multiple documents (default: false = update one).
+  bool multi = 3;
+
+  // Whether to insert if no documents match (upsert).
+  bool upsert = 4;
+
+  // Array filters for positional array updates.
+  repeated MapValue array_filters = 5;
+
+  // Collation for string comparison.
+  Collation collation = 6;
+
+  // Hint for index usage.
+  IndexHint hint = 7;
+}
+
+// Update specification.
+message UpdateSpec {
+  // The type of update.
+  oneof update_type {
+    // Update operators ($set, $inc, etc.).
+    UpdateOperators operators = 1;
+
+    // Aggregation pipeline for updates (MongoDB 4.2+).
+    AggregationUpdate pipeline = 2;
+  }
+}
+
+// Update using standard MongoDB operators.
+message UpdateOperators {
+  // $set - Set field values.
+  map<string, Value> set = 1;
+
+  // $unset - Remove fields.
+  repeated string unset = 2;
+
+  // $inc - Increment numeric fields.
+  map<string, Value> inc = 3;
+
+  // $mul - Multiply numeric fields.
+  map<string, Value> mul = 4;
+
+  // $min - Update if new value is less than current.
+  map<string, Value> min = 5;
+
+  // $max - Update if new value is greater than current.
+  map<string, Value> max = 6;
+
+  // $rename - Rename fields.
+  map<string, string> rename = 7;
+
+  // $currentDate - Set to current date.
+  repeated CurrentDateSpec current_date = 8;
+
+  // $setOnInsert - Set only on insert (upsert).
+  map<string, Value> set_on_insert = 9;
+
+  // Array update operators.
+  ArrayUpdateOperators array = 10;
+
+  // Bitwise update operators.
+  BitwiseUpdateOperators bitwise = 11;
+}
+
+// Specification for $currentDate operator.
+message CurrentDateSpec {
+  // The field to update.
+  string field = 1;
+
+  // The type of date value.
+  enum DateType {
+    // Default timestamp type.
+    DATE_TYPE_UNSPECIFIED = 0;
+
+    // BSON Date type.
+    DATE = 1;
+
+    // BSON Timestamp type.
+    TIMESTAMP = 2;
+  }
+
+  DateType type = 2;
+}
+
+// Array update operators.
+message ArrayUpdateOperators {
+  // $push - Add elements to array.
+  repeated ArrayPushSpec push = 1;
+
+  // $addToSet - Add unique elements to array.
+  repeated ArrayAddToSetSpec add_to_set = 2;
+
+  // $pop - Remove first or last element.
+  repeated ArrayPopSpec pop = 3;
+
+  // $pull - Remove elements matching condition.
+  repeated ArrayPullSpec pull = 4;
+
+  // $pullAll - Remove all matching elements.
+  repeated ArrayPullAllSpec pull_all = 5;
+
+  // Positional updates ($, $[], $[<identifier>]).
+  repeated PositionalUpdate positional = 6;
+}
+
+// $push specification.
+message ArrayPushSpec {
+  // The array field.
+  string field = 1;
+
+  // The value(s) to push.
+  Value value = 2;
+
+  // Push multiple values with $each.
+  repeated Value each = 3;
+
+  // Sort the array after push.
+  repeated SortOrder sort = 4;
+
+  // Limit array size after push.
+  int32 slice = 5;
+
+  // Position to insert at.
+  int32 position = 6;
+}
+
+// $addToSet specification.
+message ArrayAddToSetSpec {
+  // The array field.
+  string field = 1;
+
+  // The value to add.
+  Value value = 2;
+
+  // Add multiple values with $each.
+  repeated Value each = 3;
+}
+
+// $pop specification.
+message ArrayPopSpec {
+  // The array field.
+  string field = 1;
+
+  // -1 for first, 1 for last.
+  int32 position = 2;
+}
+
+// $pull specification.
+message ArrayPullSpec {
+  // The array field.
+  string field = 1;
+
+  // The condition or value to match.
+  Value condition = 2;
+}
+
+// $pullAll specification.
+message ArrayPullAllSpec {
+  // The array field.
+  string field = 1;
+
+  // The values to remove.
+  repeated Value values = 2;
+}
+
+// Positional array update.
+message PositionalUpdate {
+  // The field path with positional operator.
+  string field = 1;
+
+  // The value to set.
+  Value value = 2;
+
+  // The identifier for $[<identifier>] syntax.
+  string identifier = 3;
+}
+
+// Bitwise update operators.
+message BitwiseUpdateOperators {
+  // Bitwise AND.
+  map<string, int64> and = 1;
+
+  // Bitwise OR.
+  map<string, int64> or = 2;
+
+  // Bitwise XOR.
+  map<string, int64> xor = 3;
+}
+
+// Aggregation-based update (MongoDB 4.2+).
+message AggregationUpdate {
+  // The aggregation pipeline stages.
+  // Only certain stages are allowed: $addFields, $set, $project, $unset, $replaceRoot, $replaceWith.
+  repeated MapValue stages = 1;
+}
+
+// Delete operation.
+message DeleteOperation {
+  // The filter to select documents to delete.
+  Filter filter = 1;
+
+  // Whether to delete multiple documents (default: false = delete one).
+  bool multi = 2;
+
+  // Collation for string comparison.
+  Collation collation = 3;
+
+  // Hint for index usage.
+  IndexHint hint = 4;
+}
+
+// Replace operation (full document replacement).
+message ReplaceOperation {
+  // The filter to select the document to replace.
+  Filter filter = 1;
+
+  // The replacement document.
+  Document replacement = 2;
+
+  // Whether to insert if no documents match (upsert).
+  bool upsert = 3;
+
+  // Collation for string comparison.
+  Collation collation = 4;
+
+  // Hint for index usage.
+  IndexHint hint = 5;
+}
+
+// Result of a write operation.
+message WriteResult {
+  // The number of documents matched.
+  int64 matched_count = 1;
+
+  // The number of documents modified.
+  int64 modified_count = 2;
+
+  // The number of documents inserted.
+  int64 inserted_count = 3;
+
+  // The number of documents deleted.
+  int64 deleted_count = 4;
+
+  // The ID of the upserted document (if any).
+  ObjectId upserted_id = 5;
+
+  // The time at which the write occurred.
+  google.protobuf.Timestamp write_time = 6;
+}
+
+// Bulk write operations.
+message BulkWrite {
+  // The database for all operations.
+  string database = 1;
+
+  // The collection for all operations.
+  string collection = 2;
+
+  // The operations to execute.
+  repeated BulkWriteOperation operations = 3;
+
+  // Whether operations should be executed in order.
+  bool ordered = 4;
+
+  // Whether to bypass document validation.
+  bool bypass_document_validation = 5;
+
+  // Write concern.
+  WriteConcern write_concern = 6;
+}
+
+// A single operation in a bulk write.
+message BulkWriteOperation {
+  oneof operation {
+    // Insert a document.
+    InsertOperation insert = 1;
+
+    // Update document(s).
+    UpdateOperation update = 2;
+
+    // Delete document(s).
+    DeleteOperation delete = 3;
+
+    // Replace a document.
+    ReplaceOperation replace = 4;
+  }
+}
+
+// Result of a bulk write.
+message BulkWriteResult {
+  // The total number of documents matched.
+  int64 matched_count = 1;
+
+  // The total number of documents modified.
+  int64 modified_count = 2;
+
+  // The total number of documents inserted.
+  int64 inserted_count = 3;
+
+  // The total number of documents deleted.
+  int64 deleted_count = 4;
+
+  // The IDs of upserted documents, indexed by operation position.
+  map<int32, ObjectId> upserted_ids = 5;
+
+  // Errors that occurred during the bulk write.
+  repeated BulkWriteError errors = 6;
+}
+
+// An error in a bulk write operation.
+message BulkWriteError {
+  // The index of the operation that failed.
+  int32 index = 1;
+
+  // The error code.
+  int32 code = 2;
+
+  // The error message.
+  string message = 3;
+
+  // The operation that failed.
+  BulkWriteOperation operation = 4;
+}

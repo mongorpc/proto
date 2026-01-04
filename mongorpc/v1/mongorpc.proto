@@ -1,0 +1,1313 @@
+// Copyright 2024 MongoRPC
+// SPDX-License-Identifier: Apache-2.0
+//
+// MongoRPC Service Definition.
+// This is the main service file that defines all RPC methods.
+
+syntax = "proto3";
+
+package mongorpc.v1;
+
+import "mongorpc/v1/value.proto";
+import "mongorpc/v1/document.proto";
+import "mongorpc/v1/query.proto";
+import "mongorpc/v1/aggregation.proto";
+import "mongorpc/v1/write.proto";
+import "mongorpc/v1/transaction.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/mongorpc/mongorpc/gen/mongorpc/v1;mongorpcv1";
+option java_package = "com.mongorpc.v1";
+option java_multiple_files = true;
+
+// The MongoRPC service.
+// Provides a gRPC interface to MongoDB operations.
+service MongoRPC {
+  // =============================================================================
+  // Document Operations
+  // =============================================================================
+
+  // Gets a single document by ID.
+  rpc GetDocument(GetDocumentRequest) returns (GetDocumentResponse);
+
+  // Lists documents in a collection.
+  rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse);
+
+  // Creates a new document.
+  rpc CreateDocument(CreateDocumentRequest) returns (CreateDocumentResponse);
+
+  // Updates an existing document.
+  rpc UpdateDocument(UpdateDocumentRequest) returns (UpdateDocumentResponse);
+
+  // Deletes a document.
+  rpc DeleteDocument(DeleteDocumentRequest) returns (DeleteDocumentResponse);
+
+  // Gets multiple documents by IDs.
+  rpc BatchGetDocuments(BatchGetDocumentsRequest) returns (stream BatchGetDocumentsResponse);
+
+  // =============================================================================
+  // Query Operations
+  // =============================================================================
+
+  // Runs a query and returns matching documents.
+  rpc RunQuery(RunQueryRequest) returns (stream RunQueryResponse);
+
+  // Runs an aggregation pipeline.
+  rpc Aggregate(AggregateRequest) returns (stream AggregateResponse);
+
+  // Counts documents matching a filter.
+  rpc CountDocuments(CountDocumentsRequest) returns (CountDocumentsResponse);
+
+  // Gets distinct values for a field.
+  rpc Distinct(DistinctRequest) returns (DistinctResponse);
+
+  // =============================================================================
+  // Write Operations
+  // =============================================================================
+
+  // Inserts multiple documents.
+  rpc InsertMany(InsertManyRequest) returns (InsertManyResponse);
+
+  // Updates multiple documents.
+  rpc UpdateMany(UpdateManyRequest) returns (UpdateManyResponse);
+
+  // Deletes multiple documents.
+  rpc DeleteMany(DeleteManyRequest) returns (DeleteManyResponse);
+
+  // Executes a bulk write operation.
+  rpc BulkWrite(BulkWriteRequest) returns (BulkWriteResponse);
+
+  // Find and modify a document atomically.
+  rpc FindOneAndUpdate(FindOneAndUpdateRequest) returns (FindOneAndUpdateResponse);
+
+  // Find and replace a document atomically.
+  rpc FindOneAndReplace(FindOneAndReplaceRequest) returns (FindOneAndReplaceResponse);
+
+  // Find and delete a document atomically.
+  rpc FindOneAndDelete(FindOneAndDeleteRequest) returns (FindOneAndDeleteResponse);
+
+  // =============================================================================
+  // Transaction Operations
+  // =============================================================================
+
+  // Starts a new transaction.
+  rpc BeginTransaction(BeginTransactionRequest) returns (BeginTransactionResponse);
+
+  // Commits a transaction.
+  rpc CommitTransaction(CommitTransactionRequest) returns (CommitTransactionResponse);
+
+  // Aborts a transaction.
+  rpc AbortTransaction(AbortTransactionRequest) returns (AbortTransactionResponse);
+
+  // =============================================================================
+  // Change Streams
+  // =============================================================================
+
+  // Watches for changes in a collection.
+  rpc Watch(WatchRequest) returns (stream WatchResponse);
+
+  // Watches for changes across the database.
+  rpc WatchDatabase(WatchDatabaseRequest) returns (stream WatchResponse);
+
+  // =============================================================================
+  // Collection Operations
+  // =============================================================================
+
+  // Lists all collections in a database.
+  rpc ListCollections(ListCollectionsRequest) returns (ListCollectionsResponse);
+
+  // Creates a new collection.
+  rpc CreateCollection(CreateCollectionRequest) returns (google.protobuf.Empty);
+
+  // Drops a collection.
+  rpc DropCollection(DropCollectionRequest) returns (google.protobuf.Empty);
+
+  // Renames a collection.
+  rpc RenameCollection(RenameCollectionRequest) returns (google.protobuf.Empty);
+
+  // =============================================================================
+  // Index Operations
+  // =============================================================================
+
+  // Lists indexes on a collection.
+  rpc ListIndexes(ListIndexesRequest) returns (ListIndexesResponse);
+
+  // Creates an index.
+  rpc CreateIndex(CreateIndexRequest) returns (CreateIndexResponse);
+
+  // Drops an index.
+  rpc DropIndex(DropIndexRequest) returns (google.protobuf.Empty);
+
+  // =============================================================================
+  // Database Operations
+  // =============================================================================
+
+  // Lists all databases.
+  rpc ListDatabases(ListDatabasesRequest) returns (ListDatabasesResponse);
+
+  // Drops a database.
+  rpc DropDatabase(DropDatabaseRequest) returns (google.protobuf.Empty);
+
+  // Gets database statistics.
+  rpc DatabaseStats(DatabaseStatsRequest) returns (DatabaseStatsResponse);
+
+  // Gets collection statistics.
+  rpc CollectionStats(CollectionStatsRequest) returns (CollectionStatsResponse);
+}
+
+// =============================================================================
+// Document Request/Response Messages
+// =============================================================================
+
+// Request for GetDocument.
+message GetDocumentRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // The document ID.
+  ObjectId id = 3;
+
+  // Fields to return (projection).
+  Projection projection = 4;
+
+  // Read within a transaction.
+  bytes transaction = 5;
+
+  // Read preference.
+  ReadPreference read_preference = 6;
+}
+
+// Response for GetDocument.
+message GetDocumentResponse {
+  // The document, or empty if not found.
+  Document document = 1;
+
+  // Whether the document was found.
+  bool found = 2;
+}
+
+// Request for ListDocuments.
+message ListDocumentsRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // Filter for documents.
+  Filter filter = 3;
+
+  // Fields to return.
+  Projection projection = 4;
+
+  // Sort order.
+  repeated SortOrder sort = 5;
+
+  // Maximum number of documents to return.
+  int32 page_size = 6;
+
+  // Page token for pagination.
+  string page_token = 7;
+
+  // Read within a transaction.
+  bytes transaction = 8;
+}
+
+// Response for ListDocuments.
+message ListDocumentsResponse {
+  // The documents.
+  repeated Document documents = 1;
+
+  // Token for the next page.
+  string next_page_token = 2;
+
+  // Total count of matching documents (if requested).
+  int64 total_count = 3;
+}
+
+// Request for CreateDocument.
+message CreateDocumentRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // The document to create.
+  Document document = 3;
+
+  // Write within a transaction.
+  bytes transaction = 4;
+
+  // Bypass document validation.
+  bool bypass_document_validation = 5;
+}
+
+// Response for CreateDocument.
+message CreateDocumentResponse {
+  // The created document with its assigned _id.
+  Document document = 1;
+
+  // The write result.
+  WriteResult write_result = 2;
+}
+
+// Request for UpdateDocument.
+message UpdateDocumentRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // The document ID to update.
+  ObjectId id = 3;
+
+  // The update specification.
+  UpdateSpec update = 4;
+
+  // Precondition for the update.
+  Precondition precondition = 5;
+
+  // Whether to upsert.
+  bool upsert = 6;
+
+  // Write within a transaction.
+  bytes transaction = 7;
+
+  // Array filters for positional updates.
+  repeated MapValue array_filters = 8;
+
+  // Return the updated document.
+  bool return_document = 9;
+}
+
+// Response for UpdateDocument.
+message UpdateDocumentResponse {
+  // The updated document (if return_document was true).
+  Document document = 1;
+
+  // The write result.
+  WriteResult write_result = 2;
+}
+
+// Request for DeleteDocument.
+message DeleteDocumentRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // The document ID to delete.
+  ObjectId id = 3;
+
+  // Precondition for the delete.
+  Precondition precondition = 4;
+
+  // Write within a transaction.
+  bytes transaction = 5;
+}
+
+// Response for DeleteDocument.
+message DeleteDocumentResponse {
+  // The write result.
+  WriteResult write_result = 1;
+}
+
+// Request for BatchGetDocuments.
+message BatchGetDocumentsRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // The document IDs to retrieve.
+  repeated ObjectId ids = 3;
+
+  // Fields to return.
+  Projection projection = 4;
+
+  // Read within a transaction.
+  bytes transaction = 5;
+}
+
+// Response for BatchGetDocuments (streamed).
+message BatchGetDocumentsResponse {
+  // The result for one document.
+  oneof result {
+    // A document that was found.
+    Document found = 1;
+
+    // An ID that was not found.
+    ObjectId missing = 2;
+  }
+}
+
+// =============================================================================
+// Query Request/Response Messages
+// =============================================================================
+
+// Request for RunQuery.
+message RunQueryRequest {
+  // The query to execute.
+  Query query = 1;
+
+  // Read within a transaction.
+  bytes transaction = 2;
+
+  // Batch size for streaming.
+  int32 batch_size = 3;
+}
+
+// Response for RunQuery (streamed).
+message RunQueryResponse {
+  // A matching document.
+  Document document = 1;
+
+  // The read time of this result.
+  google.protobuf.Timestamp read_time = 2;
+}
+
+// Request for Aggregate.
+message AggregateRequest {
+  // The aggregation pipeline.
+  AggregationPipeline pipeline = 1;
+
+  // Read within a transaction.
+  bytes transaction = 2;
+
+  // Batch size for streaming.
+  int32 batch_size = 3;
+}
+
+// Response for Aggregate (streamed).
+message AggregateResponse {
+  // A result document from the aggregation.
+  Document document = 1;
+}
+
+// Request for CountDocuments.
+message CountDocumentsRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // Filter for counting.
+  Filter filter = 3;
+
+  // Read within a transaction.
+  bytes transaction = 4;
+
+  // Maximum count (for performance).
+  int64 limit = 5;
+
+  // Skip count.
+  int64 skip = 6;
+}
+
+// Response for CountDocuments.
+message CountDocumentsResponse {
+  // The count of matching documents.
+  int64 count = 1;
+}
+
+// Request for Distinct.
+message DistinctRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // The field to get distinct values for.
+  string field = 3;
+
+  // Filter for documents to consider.
+  Filter filter = 4;
+
+  // Read within a transaction.
+  bytes transaction = 5;
+
+  // Collation for string comparison.
+  Collation collation = 6;
+}
+
+// Response for Distinct.
+message DistinctResponse {
+  // The distinct values.
+  repeated Value values = 1;
+}
+
+// =============================================================================
+// Batch Write Request/Response Messages
+// =============================================================================
+
+// Request for InsertMany.
+message InsertManyRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // The documents to insert.
+  repeated Document documents = 3;
+
+  // Whether to execute in order.
+  bool ordered = 4;
+
+  // Write within a transaction.
+  bytes transaction = 5;
+
+  // Bypass document validation.
+  bool bypass_document_validation = 6;
+}
+
+// Response for InsertMany.
+message InsertManyResponse {
+  // The IDs of inserted documents.
+  repeated ObjectId inserted_ids = 1;
+
+  // The write result.
+  WriteResult write_result = 2;
+}
+
+// Request for UpdateMany.
+message UpdateManyRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // Filter for documents to update.
+  Filter filter = 3;
+
+  // The update specification.
+  UpdateSpec update = 4;
+
+  // Whether to upsert.
+  bool upsert = 5;
+
+  // Write within a transaction.
+  bytes transaction = 6;
+
+  // Array filters.
+  repeated MapValue array_filters = 7;
+}
+
+// Response for UpdateMany.
+message UpdateManyResponse {
+  // The write result.
+  WriteResult write_result = 1;
+}
+
+// Request for DeleteMany.
+message DeleteManyRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // Filter for documents to delete.
+  Filter filter = 3;
+
+  // Write within a transaction.
+  bytes transaction = 4;
+}
+
+// Response for DeleteMany.
+message DeleteManyResponse {
+  // The write result.
+  WriteResult write_result = 1;
+}
+
+// Request for BulkWrite.
+message BulkWriteRequest {
+  // The bulk write specification.
+  BulkWrite bulk_write = 1;
+
+  // Write within a transaction.
+  bytes transaction = 2;
+}
+
+// Response for BulkWrite.
+message BulkWriteResponse {
+  // The bulk write result.
+  BulkWriteResult result = 1;
+}
+
+// =============================================================================
+// Find and Modify Request/Response Messages
+// =============================================================================
+
+// Request for FindOneAndUpdate.
+message FindOneAndUpdateRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // Filter to find the document.
+  Filter filter = 3;
+
+  // The update specification.
+  UpdateSpec update = 4;
+
+  // Fields to return.
+  Projection projection = 5;
+
+  // Sort order (to determine which document to update).
+  repeated SortOrder sort = 6;
+
+  // Whether to upsert.
+  bool upsert = 7;
+
+  // Return the document before or after the update.
+  ReturnDocument return_document = 8;
+
+  // Write within a transaction.
+  bytes transaction = 9;
+
+  // Array filters.
+  repeated MapValue array_filters = 10;
+}
+
+// Whether to return the document before or after modification.
+enum ReturnDocument {
+  // Return before modification.
+  RETURN_DOCUMENT_UNSPECIFIED = 0;
+
+  // Return before modification.
+  BEFORE = 1;
+
+  // Return after modification.
+  AFTER = 2;
+}
+
+// Response for FindOneAndUpdate.
+message FindOneAndUpdateResponse {
+  // The document (before or after update based on return_document).
+  Document document = 1;
+
+  // Whether a document was found.
+  bool found = 2;
+}
+
+// Request for FindOneAndReplace.
+message FindOneAndReplaceRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // Filter to find the document.
+  Filter filter = 3;
+
+  // The replacement document.
+  Document replacement = 4;
+
+  // Fields to return.
+  Projection projection = 5;
+
+  // Sort order.
+  repeated SortOrder sort = 6;
+
+  // Whether to upsert.
+  bool upsert = 7;
+
+  // Return the document before or after the replace.
+  ReturnDocument return_document = 8;
+
+  // Write within a transaction.
+  bytes transaction = 9;
+}
+
+// Response for FindOneAndReplace.
+message FindOneAndReplaceResponse {
+  // The document.
+  Document document = 1;
+
+  // Whether a document was found.
+  bool found = 2;
+}
+
+// Request for FindOneAndDelete.
+message FindOneAndDeleteRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // Filter to find the document.
+  Filter filter = 3;
+
+  // Fields to return.
+  Projection projection = 4;
+
+  // Sort order.
+  repeated SortOrder sort = 5;
+
+  // Write within a transaction.
+  bytes transaction = 6;
+}
+
+// Response for FindOneAndDelete.
+message FindOneAndDeleteResponse {
+  // The deleted document.
+  Document document = 1;
+
+  // Whether a document was found and deleted.
+  bool found = 2;
+}
+
+// =============================================================================
+// Transaction Request/Response Messages
+// =============================================================================
+
+// Request for BeginTransaction.
+message BeginTransactionRequest {
+  // Transaction options.
+  TransactionOptions options = 1;
+
+  // Session options.
+  SessionOptions session_options = 2;
+}
+
+// Response for BeginTransaction.
+message BeginTransactionResponse {
+  // The transaction ID.
+  bytes transaction = 1;
+}
+
+// Request for CommitTransaction.
+message CommitTransactionRequest {
+  // The transaction to commit.
+  bytes transaction = 1;
+}
+
+// Response for CommitTransaction.
+message CommitTransactionResponse {
+  // The commit time.
+  google.protobuf.Timestamp commit_time = 1;
+}
+
+// Request for AbortTransaction.
+message AbortTransactionRequest {
+  // The transaction to abort.
+  bytes transaction = 1;
+}
+
+// Response for AbortTransaction.
+message AbortTransactionResponse {}
+
+// =============================================================================
+// Change Stream Request/Response Messages
+// =============================================================================
+
+// Request for Watch.
+message WatchRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // Optional pipeline to filter/transform change events.
+  repeated PipelineStage pipeline = 3;
+
+  // Options for the change stream.
+  ChangeStreamOptions options = 4;
+}
+
+// Request for WatchDatabase.
+message WatchDatabaseRequest {
+  // The database name.
+  string database = 1;
+
+  // Optional pipeline to filter/transform change events.
+  repeated PipelineStage pipeline = 2;
+
+  // Options for the change stream.
+  ChangeStreamOptions options = 3;
+}
+
+// Options for change streams.
+message ChangeStreamOptions {
+  // Include full document for update events.
+  FullDocument full_document = 1;
+
+  // Include full document before the change.
+  FullDocumentBeforeChange full_document_before_change = 2;
+
+  // Resume after a specific token.
+  bytes resume_after = 3;
+
+  // Start after a specific token.
+  bytes start_after = 4;
+
+  // Start at a specific operation time.
+  google.protobuf.Timestamp start_at_operation_time = 5;
+
+  // Batch size.
+  int32 batch_size = 6;
+
+  // Maximum await time in milliseconds.
+  int64 max_await_time_ms = 7;
+
+  // Collation.
+  Collation collation = 8;
+}
+
+// When to include the full document in change events.
+enum FullDocument {
+  // Default behavior.
+  FULL_DOCUMENT_UNSPECIFIED = 0;
+
+  // Include for update operations.
+  UPDATE_LOOKUP = 1;
+
+  // Always include.
+  WHEN_AVAILABLE = 2;
+
+  // Require full document.
+  REQUIRED = 3;
+}
+
+// When to include the full document before the change.
+enum FullDocumentBeforeChange {
+  // Don't include.
+  FULL_DOCUMENT_BEFORE_CHANGE_UNSPECIFIED = 0;
+
+  // Include when available.
+  WHEN_AVAILABLE_BEFORE = 1;
+
+  // Require before image.
+  REQUIRED_BEFORE = 2;
+
+  // Never include.
+  OFF = 3;
+}
+
+// Response for Watch (streamed).
+message WatchResponse {
+  // The change event.
+  ChangeEvent event = 1;
+
+  // The resume token.
+  bytes resume_token = 2;
+}
+
+// A change stream event.
+message ChangeEvent {
+  // The type of change.
+  ChangeEventType operation_type = 1;
+
+  // The database name.
+  string database = 2;
+
+  // The collection name.
+  string collection = 3;
+
+  // The document key (_id).
+  ObjectId document_key = 4;
+
+  // The full document (for insert, replace, update with full_document option).
+  Document full_document = 5;
+
+  // The full document before the change.
+  Document full_document_before_change = 6;
+
+  // Update description (for update operations).
+  UpdateDescription update_description = 7;
+
+  // The cluster time of the event.
+  google.protobuf.Timestamp cluster_time = 8;
+
+  // The transaction number (if part of a transaction).
+  int64 txn_number = 9;
+
+  // The logical session ID.
+  bytes lsid = 10;
+}
+
+// The type of change event.
+enum ChangeEventType {
+  // Unknown event type.
+  CHANGE_EVENT_TYPE_UNSPECIFIED = 0;
+
+  // Document inserted.
+  INSERT = 1;
+
+  // Document updated.
+  UPDATE = 2;
+
+  // Document replaced.
+  REPLACE = 3;
+
+  // Document deleted.
+  DELETE = 4;
+
+  // Collection dropped.
+  DROP = 5;
+
+  // Collection renamed.
+  RENAME = 6;
+
+  // Database dropped.
+  DROP_DATABASE = 7;
+
+  // Change stream invalidated.
+  INVALIDATE = 8;
+}
+
+// Description of an update operation.
+message UpdateDescription {
+  // Fields that were updated.
+  MapValue updated_fields = 1;
+
+  // Fields that were removed.
+  repeated string removed_fields = 2;
+
+  // Truncated arrays.
+  repeated TruncatedArray truncated_arrays = 3;
+}
+
+// Information about a truncated array.
+message TruncatedArray {
+  // The field path.
+  string field = 1;
+
+  // The new size of the array.
+  int32 new_size = 2;
+}
+
+// =============================================================================
+// Collection Management Request/Response Messages
+// =============================================================================
+
+// Request for ListCollections.
+message ListCollectionsRequest {
+  // The database name.
+  string database = 1;
+
+  // Filter for collection names.
+  string name_filter = 2;
+
+  // Include system collections.
+  bool include_system = 3;
+}
+
+// Response for ListCollections.
+message ListCollectionsResponse {
+  // The collections.
+  repeated CollectionInfo collections = 1;
+}
+
+// Information about a collection.
+message CollectionInfo {
+  // The collection name.
+  string name = 1;
+
+  // The collection type (collection, view, timeseries).
+  string type = 2;
+
+  // Collection options.
+  CollectionOptions options = 3;
+
+  // Index information (if requested).
+  CollectionIndexInfo index_info = 4;
+}
+
+// Collection options.
+message CollectionOptions {
+  // Whether the collection is capped.
+  bool capped = 1;
+
+  // Size limit for capped collections (bytes).
+  int64 size = 2;
+
+  // Document limit for capped collections.
+  int64 max = 3;
+
+  // Validation rules.
+  MapValue validator = 4;
+
+  // Validation level (off, strict, moderate).
+  string validation_level = 5;
+
+  // Validation action (error, warn).
+  string validation_action = 6;
+
+  // Collation.
+  Collation collation = 7;
+
+  // Time series options.
+  TimeSeriesOptions time_series = 8;
+
+  // Expire after seconds (for TTL).
+  int64 expire_after_seconds = 9;
+}
+
+// Time series collection options.
+message TimeSeriesOptions {
+  // The time field.
+  string time_field = 1;
+
+  // The metadata field.
+  string meta_field = 2;
+
+  // Bucket granularity (seconds, minutes, hours).
+  string granularity = 3;
+
+  // Bucket max span in seconds.
+  int64 bucket_max_span_seconds = 4;
+
+  // Bucket rounding in seconds.
+  int64 bucket_rounding_seconds = 5;
+}
+
+// Index information for a collection.
+message CollectionIndexInfo {
+  // Number of indexes.
+  int32 index_count = 1;
+
+  // Total index size in bytes.
+  int64 total_index_size = 2;
+}
+
+// Request for CreateCollection.
+message CreateCollectionRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // Collection options.
+  CollectionOptions options = 3;
+}
+
+// Request for DropCollection.
+message DropCollectionRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+}
+
+// Request for RenameCollection.
+message RenameCollectionRequest {
+  // The database name.
+  string database = 1;
+
+  // The current collection name.
+  string collection = 2;
+
+  // The new collection name.
+  string new_name = 3;
+
+  // Drop target collection if it exists.
+  bool drop_target = 4;
+}
+
+// =============================================================================
+// Index Management Request/Response Messages
+// =============================================================================
+
+// Request for ListIndexes.
+message ListIndexesRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+}
+
+// Response for ListIndexes.
+message ListIndexesResponse {
+  // The indexes.
+  repeated IndexInfo indexes = 1;
+}
+
+// Information about an index.
+message IndexInfo {
+  // The index name.
+  string name = 1;
+
+  // The index key specification.
+  repeated IndexKey keys = 2;
+
+  // Whether the index is unique.
+  bool unique = 3;
+
+  // Whether the index is sparse.
+  bool sparse = 4;
+
+  // Whether the index is a partial index.
+  bool partial = 5;
+
+  // The partial filter expression.
+  MapValue partial_filter_expression = 6;
+
+  // Expire after seconds (for TTL indexes).
+  int64 expire_after_seconds = 7;
+
+  // Index size in bytes.
+  int64 size = 8;
+
+  // Collation.
+  Collation collation = 9;
+
+  // Index version.
+  int32 version = 10;
+
+  // Whether this is a text index.
+  bool text = 11;
+
+  // Whether this is a 2dsphere index.
+  bool geo_2d_sphere = 12;
+
+  // Whether this is a hashed index.
+  bool hashed = 13;
+}
+
+// An index key specification.
+message IndexKey {
+  // The field name.
+  string field = 1;
+
+  // The sort direction or index type.
+  oneof key_type {
+    // Ascending (1) or descending (-1).
+    SortDirection direction = 2;
+
+    // Special index type (text, 2dsphere, hashed).
+    string type = 3;
+  }
+}
+
+// Request for CreateIndex.
+message CreateIndexRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // The index keys.
+  repeated IndexKey keys = 3;
+
+  // Index options.
+  IndexOptions options = 4;
+}
+
+// Index creation options.
+message IndexOptions {
+  // The index name.
+  string name = 1;
+
+  // Whether the index is unique.
+  bool unique = 2;
+
+  // Whether the index is sparse.
+  bool sparse = 3;
+
+  // Partial filter expression.
+  MapValue partial_filter_expression = 4;
+
+  // Expire after seconds (for TTL indexes).
+  int64 expire_after_seconds = 5;
+
+  // Collation.
+  Collation collation = 6;
+
+  // Build in background (deprecated in MongoDB 4.2+).
+  bool background = 7;
+
+  // Hidden index (MongoDB 4.4+).
+  bool hidden = 8;
+
+  // Text index options.
+  TextIndexOptions text = 9;
+
+  // 2dsphere index options.
+  Geo2DSphereOptions geo_2d_sphere = 10;
+}
+
+// Text index options.
+message TextIndexOptions {
+  // Default language.
+  string default_language = 1;
+
+  // Language override field.
+  string language_override = 2;
+
+  // Field weights.
+  map<string, int32> weights = 3;
+}
+
+// 2dsphere index options.
+message Geo2DSphereOptions {
+  // 2dsphere index version.
+  int32 version = 1;
+}
+
+// Response for CreateIndex.
+message CreateIndexResponse {
+  // The name of the created index.
+  string index_name = 1;
+}
+
+// Request for DropIndex.
+message DropIndexRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+
+  // The index name to drop.
+  string index_name = 3;
+}
+
+// =============================================================================
+// Database Management Request/Response Messages
+// =============================================================================
+
+// Request for ListDatabases.
+message ListDatabasesRequest {
+  // Filter by name (regex).
+  string name_filter = 1;
+
+  // Include system databases.
+  bool include_system = 2;
+}
+
+// Response for ListDatabases.
+message ListDatabasesResponse {
+  // The databases.
+  repeated DatabaseInfo databases = 1;
+
+  // Total size in bytes.
+  int64 total_size = 2;
+}
+
+// Information about a database.
+message DatabaseInfo {
+  // The database name.
+  string name = 1;
+
+  // Size in bytes.
+  int64 size_on_disk = 2;
+
+  // Whether the database is empty.
+  bool empty = 3;
+}
+
+// Request for DropDatabase.
+message DropDatabaseRequest {
+  // The database name.
+  string database = 1;
+}
+
+// Request for DatabaseStats.
+message DatabaseStatsRequest {
+  // The database name.
+  string database = 1;
+}
+
+// Response for DatabaseStats.
+message DatabaseStatsResponse {
+  // The database name.
+  string database = 1;
+
+  // Number of collections.
+  int64 collections = 2;
+
+  // Number of views.
+  int64 views = 3;
+
+  // Number of documents.
+  int64 objects = 4;
+
+  // Average document size in bytes.
+  double avg_obj_size = 5;
+
+  // Total data size in bytes.
+  int64 data_size = 6;
+
+  // Total storage size in bytes.
+  int64 storage_size = 7;
+
+  // Number of indexes.
+  int64 indexes = 8;
+
+  // Total index size in bytes.
+  int64 index_size = 9;
+
+  // Total size in bytes.
+  int64 total_size = 10;
+
+  // Scale factor.
+  double scale_factor = 11;
+}
+
+// Request for CollectionStats.
+message CollectionStatsRequest {
+  // The database name.
+  string database = 1;
+
+  // The collection name.
+  string collection = 2;
+}
+
+// Response for CollectionStats.
+message CollectionStatsResponse {
+  // The namespace (database.collection).
+  string ns = 1;
+
+  // Number of documents.
+  int64 count = 2;
+
+  // Total data size in bytes.
+  int64 size = 3;
+
+  // Average document size in bytes.
+  double avg_obj_size = 4;
+
+  // Storage size in bytes.
+  int64 storage_size = 5;
+
+  // Number of indexes.
+  int64 indexes = 6;
+
+  // Total index size in bytes.
+  int64 total_index_size = 7;
+
+  // Per-index sizes.
+  map<string, int64> index_sizes = 8;
+
+  // Whether the collection is capped.
+  bool capped = 9;
+
+  // Max documents (for capped).
+  int64 max = 10;
+
+  // Max size (for capped).
+  int64 max_size = 11;
+}
+
