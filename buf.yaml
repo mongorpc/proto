@@ -25,6 +25,8 @@ lint:
       - mongorpc/v1/query.proto
       - mongorpc/v1/transaction.proto
       - mongorpc/v1/write.proto
+    IMPORT_USED:
+      - mongorpc/v1/transaction.proto
     RPC_REQUEST_RESPONSE_UNIQUE:
       - mongorpc/v1/mongorpc.proto
     RPC_RESPONSE_STANDARD_NAME:

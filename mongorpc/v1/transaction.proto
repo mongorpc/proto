@@ -10,6 +10,9 @@ package mongorpc.v1;
 
 import "mongorpc/v1/query.proto";
 import "google/protobuf/timestamp.proto";
+// Unused, but kept so the published image still contains duration.proto
+// (removing it trips the FILE breaking-change rule).
+import "google/protobuf/duration.proto";
 
 option go_package = "github.com/mongorpc/mongorpc/gen/mongorpc/v1;mongorpcv1";
 option java_package = "com.mongorpc.v1";
