@@ -1,12 +1,38 @@
-version: v1
-name: buf.build/mongorpc/mongorpc
-deps:
-  - buf.build/googleapis/googleapis
+# Buf module for the MongoRPC API.
+# Docs: https://buf.build/docs/configuration/v2/buf-yaml
+version: v2
+modules:
+  - path: .
+    name: buf.build/mongorpc/mongorpc
+lint:
+  use:
+    - STANDARD
+  except:
+    - PACKAGE_VERSION_SUFFIX
+  ignore:
+    # Pre-1.0 (package mongorpc) definitions, kept for legacy SDKs only.
+    - mongorpc/admin.proto
+    - mongorpc/mongorpc.proto
+    - mongorpc/value.proto
+  ignore_only:
+    # Existing v1 names are part of the published wire/JSON contract and
+    # generated SDK APIs, so these rules are relaxed for the files that
+    # shipped in v1.0.0. New files get the full STANDARD set.
+    ENUM_VALUE_PREFIX:
+      - mongorpc/v1/aggregation.proto
+      - mongorpc/v1/document.proto
+      - mongorpc/v1/mongorpc.proto
+      - mongorpc/v1/query.proto
+      - mongorpc/v1/transaction.proto
+      - mongorpc/v1/write.proto
+    IMPORT_USED:
+      - mongorpc/v1/transaction.proto
+    RPC_REQUEST_RESPONSE_UNIQUE:
+      - mongorpc/v1/mongorpc.proto
+    RPC_RESPONSE_STANDARD_NAME:
+      - mongorpc/v1/mongorpc.proto
+    SERVICE_SUFFIX:
+      - mongorpc/v1/mongorpc.proto
 breaking:
   use:
     - FILE
-lint:
-  use:
-    - DEFAULT
-  except:
-    - PACKAGE_VERSION_SUFFIX
