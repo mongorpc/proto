@@ -245,6 +245,14 @@ message CreateDocumentRequest {
 
   // Bypass document validation.
   bool bypass_document_validation = 5;
+
+  // Optional key that makes this write safe to retry. A repeat of the same
+  // request with the same key by the same caller, within the server's
+  // retention window (24 hours by default), returns the first result
+  // without writing again. Reusing a key for a different request returns
+  // FAILED_PRECONDITION. At most 128 characters; not allowed together with
+  // transaction.
+  string idempotency_key = 6;
 }
 
 // Response for CreateDocument.
@@ -284,6 +292,14 @@ message UpdateDocumentRequest {
 
   // Return the updated document.
   bool return_document = 9;
+
+  // Optional key that makes this write safe to retry. A repeat of the same
+  // request with the same key by the same caller, within the server's
+  // retention window (24 hours by default), returns the first result
+  // without writing again. Reusing a key for a different request returns
+  // FAILED_PRECONDITION. At most 128 characters; not allowed together with
+  // transaction.
+  string idempotency_key = 10;
 }
 
 // Response for UpdateDocument.
@@ -311,6 +327,14 @@ message DeleteDocumentRequest {
 
   // Write within a transaction.
   bytes transaction = 5;
+
+  // Optional key that makes this write safe to retry. A repeat of the same
+  // request with the same key by the same caller, within the server's
+  // retention window (24 hours by default), returns the first result
+  // without writing again. Reusing a key for a different request returns
+  // FAILED_PRECONDITION. At most 128 characters; not allowed together with
+  // transaction.
+  string idempotency_key = 6;
 }
 
 // Response for DeleteDocument.
@@ -469,6 +493,14 @@ message InsertManyRequest {
 
   // Bypass document validation.
   bool bypass_document_validation = 6;
+
+  // Optional key that makes this write safe to retry. A repeat of the same
+  // request with the same key by the same caller, within the server's
+  // retention window (24 hours by default), returns the first result
+  // without writing again. Reusing a key for a different request returns
+  // FAILED_PRECONDITION. At most 128 characters; not allowed together with
+  // transaction.
+  string idempotency_key = 7;
 }
 
 // Response for InsertMany.
@@ -502,6 +534,14 @@ message UpdateManyRequest {
 
   // Array filters.
   repeated MapValue array_filters = 7;
+
+  // Optional key that makes this write safe to retry. A repeat of the same
+  // request with the same key by the same caller, within the server's
+  // retention window (24 hours by default), returns the first result
+  // without writing again. Reusing a key for a different request returns
+  // FAILED_PRECONDITION. At most 128 characters; not allowed together with
+  // transaction.
+  string idempotency_key = 8;
 }
 
 // Response for UpdateMany.
@@ -523,6 +563,14 @@ message DeleteManyRequest {
 
   // Write within a transaction.
   bytes transaction = 4;
+
+  // Optional key that makes this write safe to retry. A repeat of the same
+  // request with the same key by the same caller, within the server's
+  // retention window (24 hours by default), returns the first result
+  // without writing again. Reusing a key for a different request returns
+  // FAILED_PRECONDITION. At most 128 characters; not allowed together with
+  // transaction.
+  string idempotency_key = 5;
 }
 
 // Response for DeleteMany.
