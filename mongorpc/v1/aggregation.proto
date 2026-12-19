@@ -11,7 +11,6 @@ package mongorpc.v1;
 import "mongorpc/v1/value.proto";
 import "mongorpc/v1/query.proto";
 import "mongorpc/v1/document.proto";
-import "google/protobuf/wrappers.proto";
 
 option go_package = "github.com/mongorpc/mongorpc/gen/mongorpc/v1;mongorpcv1";
 option java_package = "com.mongorpc.v1";

@@ -10,7 +10,6 @@ package mongorpc.v1;
 
 import "mongorpc/v1/query.proto";
 import "google/protobuf/timestamp.proto";
-import "google/protobuf/duration.proto";
 
 option go_package = "github.com/mongorpc/mongorpc/gen/mongorpc/v1;mongorpcv1";
 option java_package = "com.mongorpc.v1";

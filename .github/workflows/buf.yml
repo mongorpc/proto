@@ -1,0 +1,28 @@
+name: buf
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  delete:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  buf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Builds, lints and checks for breaking changes against main on pull
+      # requests (add the "buf skip breaking" label to override). When the
+      # BUF_TOKEN secret is set, pushes to main and tags publish the module
+      # to buf.build/mongorpc/mongorpc; without it, publishing is skipped.
+      - uses: bufbuild/buf-action@v1
+        with:
+          token: ${{ secrets.BUF_TOKEN }}
+          format: false
+          push: ${{ secrets.BUF_TOKEN != '' && github.event_name == 'push' }}
+          archive: ${{ secrets.BUF_TOKEN != '' && github.event_name == 'delete' }}

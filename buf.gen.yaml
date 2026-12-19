@@ -1,0 +1,31 @@
+# Reference code generation for the MongoRPC v1 API.
+# Run `buf generate` to write code to gen/ (git-ignored). SDK repositories
+# keep their own buf.gen.yaml; this file documents the plugins each one uses
+# and lets CI check that the schema still compiles for every target.
+version: v2
+clean: true
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/mongorpc/mongorpc/gen
+plugins:
+  # Go server (mongorpc/mongorpc) and Go SDK: messages + grpc-go stubs.
+  # The server serves them over gRPC, gRPC-Web and Connect via connect-go.
+  - remote: buf.build/protocolbuffers/go
+    out: gen/go
+    opt: paths=source_relative
+  - remote: buf.build/grpc/go
+    out: gen/go
+    opt: paths=source_relative
+  # TypeScript SDK (mongorpc/mongorpc-js): protobuf-es v2 messages and
+  # service descriptors, used with Connect-ES v2 in browsers and edge runtimes.
+  - remote: buf.build/bufbuild/es
+    out: gen/es
+    opt:
+      - target=ts
+      - import_extension=js
+inputs:
+  - directory: .
+    paths:
+      - mongorpc/v1
